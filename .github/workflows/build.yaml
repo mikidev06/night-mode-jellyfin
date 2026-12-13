@@ -1,0 +1,32 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**/*.md']
+  pull_request:
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install jprm
+        run: pip install --user jprm
+
+      - name: Build plugin zip
+        run: |
+          mkdir -p artifacts
+          ~/.local/bin/jprm --verbosity=info plugin build . --output=artifacts --dotnet-framework=net9.0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: night-mode
+          path: artifacts/*.zip
