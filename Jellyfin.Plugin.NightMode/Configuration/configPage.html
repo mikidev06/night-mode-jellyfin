@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Night Mode</title>
+</head>
+<body>
+    <div id="NightModeConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="NightModeConfigForm">
+                    <div class="verticalSection">
+                        <h2 class="sectionTitle">Night Mode</h2>
+                        <p>During the night window, playback in the Jellyfin web client gets an audio limiter and a dimmed picture. Works in browsers, Jellyfin Media Player and the Jellyfin Android app; not in native clients such as Android TV, Roku or Swiftfin.</p>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="Enabled" type="checkbox" is="emby-checkbox" />
+                            <span>Enable Night Mode</span>
+                        </label>
+                    </div>
+
+                    <h3 class="sectionTitle">Schedule</h3>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="StartTime">Start time</label>
+                        <input id="StartTime" type="time" is="emby-input" required />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="EndTime">End time</label>
+                        <input id="EndTime" type="time" is="emby-input" required />
+                        <div class="fieldDescription">An end time earlier than the start time means the window crosses midnight (for example 21:00 to 07:00). The same start and end time means the window is never active.</div>
+                    </div>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="TimeSource">Time source</label>
+                        <select is="emby-select" id="TimeSource" class="emby-select-withcolor emby-select">
+                            <option value="Device">Viewer's device time</option>
+                            <option value="Server">Server time zone</option>
+                        </select>
+                        <div class="fieldDescription" id="ServerTimeInfo"></div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="FadeSeconds">Fade duration (seconds)</label>
+                        <input id="FadeSeconds" type="number" is="emby-input" min="0" max="30" step="0.5" />
+                        <div class="fieldDescription">How long the dimming and limiter take to fade in and out.</div>
+                    </div>
+
+                    <h3 class="sectionTitle">Screen dimming</h3>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input id="DimEnabled" type="checkbox" is="emby-checkbox" />
+                            <span>Dim video</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="DimBrightness">Brightness (0.2 to 1.0)</label>
+                        <input id="DimBrightness" type="number" is="emby-input" min="0.2" max="1" step="0.05" />
+                        <div class="fieldDescription">1.0 is unchanged; 0.5 is half brightness.</div>
+                    </div>
+
+                    <h3 class="sectionTitle">Audio limiter</h3>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input id="LimiterEnabled" type="checkbox" is="emby-checkbox" />
+                            <span>Limit loud audio</span>
+                        </label>
+                    </div>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="LimiterPreset">Preset</label>
+                        <select is="emby-select" id="LimiterPreset" class="emby-select-withcolor emby-select">
+                            <option value="Gentle">Gentle</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Strong">Strong</option>
+                            <option value="Custom">Custom</option>
+                        </select>
+                        <div class="fieldDescription">Picking a preset fills in the values below. Changing a value switches to Custom.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="ThresholdDb">Threshold (dB, -60 to 0)</label>
+                        <input id="ThresholdDb" class="nm-limiter" type="number" is="emby-input" min="-60" max="0" step="1" />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="Ratio">Ratio (1 to 20)</label>
+                        <input id="Ratio" class="nm-limiter" type="number" is="emby-input" min="1" max="20" step="0.5" />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="AttackMs">Attack (ms, 0 to 1000)</label>
+                        <input id="AttackMs" class="nm-limiter" type="number" is="emby-input" min="0" max="1000" step="1" />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="ReleaseMs">Release (ms, 0 to 1000)</label>
+                        <input id="ReleaseMs" class="nm-limiter" type="number" is="emby-input" min="0" max="1000" step="10" />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="MakeupGainDb">Makeup gain (dB, 0 to 24)</label>
+                        <input id="MakeupGainDb" class="nm-limiter" type="number" is="emby-input" min="0" max="24" step="0.5" />
+                        <div class="fieldDescription">Raises quiet passages such as dialogue after the loud peaks are limited.</div>
+                    </div>
+
+                    <h3 class="sectionTitle">Users</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="LimitToSelectedUsers" type="checkbox" is="emby-checkbox" />
+                            <span>Apply only to selected users</span>
+                        </label>
+                    </div>
+                    <div id="UserList" class="checkboxList paperList" style="padding:.5em 1em;"></div>
+
+                    <h3 class="sectionTitle">Display and testing</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="ShowIndicator" type="checkbox" is="emby-checkbox" />
+                            <span>Show the moon icon and "Night Mode on" toast</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Clicking the moon pauses Night Mode in that browser tab until it is closed.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="ForceNightMode" type="checkbox" is="emby-checkbox" />
+                            <span>Force Night Mode on (debug)</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Ignores the schedule so you can test any time. Open clients pick this up within a minute, or at once after a page reload.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="DebugLogging" type="checkbox" is="emby-checkbox" />
+                            <span>Verbose browser console logging</span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var pluginId = '6f86727e-0808-43e1-81fc-bde25ea4cc5f';
+                var presets = {
+                    Gentle: { ThresholdDb: -18, Ratio: 4, AttackMs: 10, ReleaseMs: 250, MakeupGainDb: 3 },
+                    Medium: { ThresholdDb: -24, Ratio: 8, AttackMs: 5, ReleaseMs: 200, MakeupGainDb: 6 },
+                    Strong: { ThresholdDb: -32, Ratio: 20, AttackMs: 2, ReleaseMs: 150, MakeupGainDb: 9 }
+                };
+                var limiterFields = ['ThresholdDb', 'Ratio', 'AttackMs', 'ReleaseMs', 'MakeupGainDb'];
+                var checkboxes = ['Enabled', 'DimEnabled', 'LimiterEnabled', 'LimitToSelectedUsers', 'ShowIndicator', 'ForceNightMode', 'DebugLogging'];
+                var page = document.querySelector('#NightModeConfigPage');
+
+                function $(id) { return page.querySelector('#' + id); }
+
+                function toTimeInput(v, fallback) {
+                    var m = /^(\d{1,2}):(\d{2})/.exec(v || '');
+                    if (!m) { return fallback; }
+                    return ('0' + m[1]).slice(-2) + ':' + m[2];
+                }
+
+                function renderUsers(users, selected) {
+                    var list = $('UserList');
+                    list.innerHTML = '';
+                    users.forEach(function (u) {
+                        var label = document.createElement('label');
+                        label.className = 'emby-checkbox-label';
+                        label.style.display = 'block';
+                        var input = document.createElement('input');
+                        input.type = 'checkbox';
+                        input.setAttribute('is', 'emby-checkbox');
+                        input.className = 'nm-user';
+                        input.value = u.Id;
+                        input.checked = selected.some(function (s) { return s.replace(/-/g, '').toLowerCase() === u.Id.replace(/-/g, '').toLowerCase(); });
+                        var span = document.createElement('span');
+                        span.textContent = u.Name;
+                        label.appendChild(input);
+                        label.appendChild(span);
+                        list.appendChild(label);
+                    });
+                    updateUserListVisibility();
+                }
+
+                function updateUserListVisibility() {
+                    $('UserList').style.display = $('LimitToSelectedUsers').checked ? '' : 'none';
+                }
+
+                function showServerTime() {
+                    fetch(ApiClient.getUrl('NightMode/config'), { cache: 'no-store' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (c) {
+                            var d = new Date(c.ServerTimeMs + c.ServerUtcOffsetMinutes * 60000);
+                            var hh = ('0' + d.getUTCHours()).slice(-2);
+                            var mm = ('0' + d.getUTCMinutes()).slice(-2);
+                            var off = c.ServerUtcOffsetMinutes;
+                            var sign = off < 0 ? '-' : '+';
+                            off = Math.abs(off);
+                            $('ServerTimeInfo').textContent = 'Server time now: ' + hh + ':' + mm + ' (UTC' + sign + Math.floor(off / 60) + (off % 60 ? ':' + ('0' + off % 60).slice(-2) : '') + ').';
+                        })
+                        .catch(function () { $('ServerTimeInfo').textContent = ''; });
+                }
+
+                $('LimiterPreset').addEventListener('change', function () {
+                    var p = presets[this.value];
+                    if (!p) { return; }
+                    limiterFields.forEach(function (f) { $(f).value = p[f]; });
+                });
+
+                limiterFields.forEach(function (f) {
+                    $(f).addEventListener('input', function () { $('LimiterPreset').value = 'Custom'; });
+                });
+
+                $('LimitToSelectedUsers').addEventListener('change', updateUserListVisibility);
+
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    Promise.all([ApiClient.getPluginConfiguration(pluginId), ApiClient.getUsers()]).then(function (results) {
+                        var config = results[0];
+                        var users = results[1] || [];
+                        checkboxes.forEach(function (f) { $(f).checked = !!config[f]; });
+                        $('StartTime').value = toTimeInput(config.StartTime, '21:00');
+                        $('EndTime').value = toTimeInput(config.EndTime, '07:00');
+                        $('TimeSource').value = config.TimeSource === 'Server' || config.TimeSource === 1 ? 'Server' : 'Device';
+                        $('FadeSeconds').value = config.FadeSeconds;
+                        $('DimBrightness').value = config.DimBrightness;
+                        $('LimiterPreset').value = presets[config.LimiterPreset] || config.LimiterPreset === 'Custom' ? config.LimiterPreset : 'Medium';
+                        limiterFields.forEach(function (f) { $(f).value = config[f]; });
+                        renderUsers(users, config.SelectedUserIds || []);
+                        showServerTime();
+                        Dashboard.hideLoadingMsg();
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                    });
+                });
+
+                $('NightModeConfigForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        checkboxes.forEach(function (f) { config[f] = $(f).checked; });
+                        config.StartTime = $('StartTime').value || '21:00';
+                        config.EndTime = $('EndTime').value || '07:00';
+                        config.TimeSource = $('TimeSource').value;
+                        config.FadeSeconds = parseFloat($('FadeSeconds').value) || 0;
+                        config.DimBrightness = Math.min(1, Math.max(0.2, parseFloat($('DimBrightness').value) || 0.7));
+                        config.LimiterPreset = $('LimiterPreset').value;
+                        limiterFields.forEach(function (f) {
+                            var v = parseFloat($(f).value);
+                            if (!isNaN(v)) { config[f] = v; }
+                        });
+                        config.SelectedUserIds = [].map.call(page.querySelectorAll('.nm-user:checked'), function (i) { return i.value; });
+                        ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                        });
+                    });
+                    return false;
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

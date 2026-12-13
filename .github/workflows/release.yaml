@@ -1,0 +1,72 @@
+# Publishes a release when you push a version tag, for example:
+#   git tag v1.0.0.0 && git push origin v1.0.0.0
+# It builds the plugin zip with jprm, attaches it to a GitHub release, and adds the version to
+# manifest.json on master, which is the plugin repository URL Jellyfin reads.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, four parts (e.g. 1.0.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then v="${{ github.event.inputs.version }}"; else v="${GITHUB_REF_NAME#v}"; fi
+          if ! echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then echo "Version must have four parts, got $v" >&2; exit 1; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the tagged source
+        if: github.event_name == 'push'
+        run: git checkout "${GITHUB_REF_NAME}"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install jprm
+        run: pip install --user jprm
+
+      - name: Build plugin zip
+        run: |
+          mkdir -p artifacts
+          ~/.local/bin/jprm --verbosity=info plugin build . --output=artifacts \
+            --version=${{ steps.version.outputs.version }} --dotnet-framework=net9.0
+          ls -l artifacts
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Night Mode ${{ steps.version.outputs.version }}
+          files: artifacts/*.zip
+          generate_release_notes: true
+
+      - name: Add the version to manifest.json
+        run: |
+          zip=$(ls artifacts/*.zip | head -1)
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.version.outputs.tag }}/$(basename "$zip")"
+          git checkout master
+          ~/.local/bin/jprm repo add --plugin-url "$url" manifest.json "$zip"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Add Night Mode ${{ steps.version.outputs.version }} to manifest.json"
+          git push origin master
